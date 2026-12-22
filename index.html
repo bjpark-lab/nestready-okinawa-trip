@@ -104,6 +104,12 @@ nav.pager::-webkit-scrollbar { display: none; }
 body { padding-bottom: 76px; }
 .resv { margin-top: 5px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .resv .badge { margin-right: 4px; }
+.glance { margin: 14px 0 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 14px 10px; color: var(--ink, inherit); }
+.glance h2 { font-size: 17px; margin: 0 0 8px; } .glance h3 { font-size: 14px; margin: 12px 0 4px; }
+.glance table { width: 100%; border-collapse: collapse; font-size: 13.5px; } .glance th, .glance td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.glance th { font-size: 12px; color: var(--muted); } .glance .gd { white-space: nowrap; font-weight: 700; } .glance .gs { white-space: nowrap; }
+.glance ul { margin: 0; padding-left: 18px; font-size: 13.5px; } .glance li { margin: 3px 0; } .glance .gnote { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+
 .tbl { font-size: 12.5px; margin-top: 6px; color: var(--muted); } .tbl .badge { margin-right: 4px; }
 .trip-route { margin: 12px 0 0; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 10px 14px; }
 details.more { margin-top: 14px; border: 1px dashed var(--border); border-radius: var(--radius); padding: 8px 14px; background: var(--surface); }
@@ -272,8 +278,15 @@ footer a { color: var(--faint); }
       <span>인천 ↔ 나하 왕복 + 렌터카</span>
       <span>나하 1박 → 차탄 2박 → 나하 2박</span>
     </div>
+    <div class="glance">
+      <h2>한눈에 보기 · 날짜별 일정과 숙소</h2>
+      <table><thead><tr><th>날짜</th><th>하는 일</th><th>자는 곳</th></tr></thead><tbody><tr><td class="gd">1/13 수</td><td>인천 15:10 출발 → 나하 17:35 도착, 택시로 숙소</td><td class="gs"><a href="https://www.google.com/maps/search/?api=1&query=Hotel%20Resol%20Trinity%20Naha" target="_blank" rel="noopener">리솔 트리니티</a></td></tr><tr><td class="gd">1/14 목</td><td>10:30 렌터카 받기 → 남부 바다 카페 점심 → 차탄 체크인 · 일몰</td><td class="gs"><a href="https://www.google.com/maps/search/?api=1&query=RIHGA%20Royal%20Resort%20Okinawa%20Chatan" target="_blank" rel="noopener">리가로열 차탄</a></td></tr><tr><td class="gd">1/15 금</td><td>미나토가와 카페 골목 · 아라하 비치 · 차탄 일몰</td><td class="gs"><a href="https://www.google.com/maps/search/?api=1&query=RIHGA%20Royal%20Resort%20Okinawa%20Chatan" target="_blank" rel="noopener">리가로열 차탄</a></td></tr><tr><td class="gd">1/16 토</td><td>만좌모 · 온나 바다 → 나하로 이동 · 국제거리</td><td class="gs"><a href="https://www.google.com/maps/search/?api=1&query=RIHGA%20Royal%20Gran%20Okinawa" target="_blank" rel="noopener">리가로열 그랑</a></td></tr><tr><td class="gd">1/17 일</td><td>10:30 슈리성 → 12:00 미사토우둔 점심 → 파르코시티 육아용품 → 우미카지테라스 일몰</td><td class="gs"><a href="https://www.google.com/maps/search/?api=1&query=RIHGA%20Royal%20Gran%20Okinawa" target="_blank" rel="noopener">리가로열 그랑</a></td></tr><tr><td class="gd">1/18 월</td><td>10:30 렌터카 반납 → 나하 13:35 출발 → 인천 15:55</td><td class="gs">귀국</td></tr></tbody></table>
+      <h3>숙소 3곳 (모두 예약 완료)</h3>
+      <ul><li><b>호텔 리솔 트리니티 나하</b> · 나하 아사히바시역 근처 · 국제거리 도보권 · <a href="https://www.google.com/maps/search/?api=1&query=Hotel%20Resol%20Trinity%20Naha" target="_blank" rel="noopener">지도</a></li><li><b>리가로열 리조트 오키나와 차탄</b> · 차탄 바닷가 · 아메리칸빌리지 근처 · <a href="https://www.google.com/maps/search/?api=1&query=RIHGA%20Royal%20Resort%20Okinawa%20Chatan" target="_blank" rel="noopener">지도</a></li><li><b>리가로열 그랑 오키나와</b> · 나하 아사히바시역 바로 옆 · 공항 차로 약 10분 · <a href="https://www.google.com/maps/search/?api=1&query=RIHGA%20Royal%20Gran%20Okinawa" target="_blank" rel="noopener">지도</a></li></ul>
+      <p class="gnote">나하 1박 → 차탄 2박 → 나하 2박. 시간별 일정은 아래 <b>일정</b> 탭, 날짜마다 지도도 있어요.</p>
+    </div>
     <div class="assume">
-      <b>공개용 일정 예시:</b> 항공·숙소와 가격은 비교용입니다. <span id="flightNote">항공은 발권 완료했어요. 1/13 이스타 15:10 출국 + 1/18 진에어 13:35 귀국(가는 편 15:10 → 17:35, 오는 편 13:35 → 15:55)입니다.</span> 예약은 각 업체에서 별도로 진행하세요.
+      <b>예약 현황:</b> <span id="flightNote">항공은 발권 완료했어요. 1/13 이스타 15:10 출국 + 1/18 진에어 13:35 귀국(가는 편 15:10 → 17:35, 오는 편 13:35 → 15:55)입니다.</span> 예약은 각 업체에서 별도로 진행하세요.
     </div>
     <div class="summary">
       <div class="stat"><div class="k">기간</div><div class="v">5박 6일 <small>1/13 수 ~ 1/18 월</small></div></div>
