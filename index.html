@@ -104,6 +104,13 @@ nav.pager::-webkit-scrollbar { display: none; }
 body { padding-bottom: 76px; }
 .resv { margin-top: 5px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
 .resv .badge { margin-right: 4px; }
+.memo-form label { display:block; font-size:13px; margin-bottom:6px; } .memo-form select, .memo-filter select { font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: inherit; }
+.memo-form textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: inherit; }
+.memo-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; font-size:13px; } .memo-row button, .memo-file { font: inherit; font-size:13px; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background: var(--surface-2); color: inherit; cursor:pointer; }
+.memo-file input { display:none; } #memoAdd { margin-left:auto; font-weight:700; } .memo-filter { margin: 12px 0 6px; font-size: 13px; }
+.memo-item { border:1px solid var(--border); border-radius: var(--radius); padding:10px 12px; margin:8px 0; background: var(--surface); } .memo-item .mh { display:flex; justify-content:space-between; font-size:12px; color: var(--muted); }
+.memo-item .mt { white-space: pre-wrap; margin:6px 0 0; font-size:14px; } .memo-item img { max-width:100%; border-radius:8px; margin-top:6px; display:block; } .memo-item .mdel { border:0; background:none; color: var(--muted); cursor:pointer; font-size:12px; }
+
 .glance { margin: 14px 0 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 14px 10px; color: var(--ink, inherit); }
 .glance h2 { font-size: 17px; margin: 0 0 8px; } .glance h3 { font-size: 14px; margin: 12px 0 4px; }
 .glance table { width: 100%; border-collapse: collapse; font-size: 13.5px; } .glance th, .glance td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--border); vertical-align: top; }
@@ -792,6 +799,18 @@ footer a { color: var(--faint); }
     <div class="panel"><div class="pack" id="packList"></div></div>
   </section>
 
+  <section class="extra" id="memo">
+    <h2>메모</h2>
+    <p class="lead">날짜별로 글이나 사진을 남겨 두는 곳이에요. 지금은 <b>이 휴대폰(브라우저)에만 저장</b>돼요. 부부가 같이 보는 공유 저장은 준비 중이고, 그 전까지 다른 폰으로 옮기려면 아래 <b>내보내기</b> 파일을 보내고 그 폰에서 <b>가져오기</b> 하세요.</p>
+    <div class="panel memo-form">
+      <label>날짜 <select id="memoDay"><option value="all">전체</option><option value="1/13">1/13 수</option><option value="1/14">1/14 목</option><option value="1/15">1/15 금</option><option value="1/16">1/16 토</option><option value="1/17">1/17 일</option><option value="1/18">1/18 월</option></select></label>
+      <textarea id="memoText" rows="3" placeholder="예: 예약 확인 화면, 가고 싶은 가게, 살 물건"></textarea>
+      <div class="memo-row"><label class="memo-file">사진 추가<input type="file" id="memoImg" accept="image/*" multiple></label><span id="memoImgInfo"></span><button type="button" id="memoAdd">저장</button></div>
+    </div>
+    <div class="memo-filter"><span>보기:</span> <select id="memoShow"><option value="">모든 날짜</option><option value="all">전체 메모</option><option value="1/13">1/13</option><option value="1/14">1/14</option><option value="1/15">1/15</option><option value="1/16">1/16</option><option value="1/17">1/17</option><option value="1/18">1/18</option></select></div>
+    <div id="memoList"></div>
+    <div class="memo-row" style="margin-top:12px"><button type="button" id="memoExport">내보내기 (파일)</button><label class="memo-file">가져오기<input type="file" id="memoImport" accept="application/json,.json"></label></div>
+  </section>
   <section class="extra" id="emergency">
     <h3>비상정보 · 현지 제시용</h3>
     <p class="lead">아래 병원은 오키나와현 외국인 환자 수용 의료기관 목록에서 한국어 통역이 되는 곳 위주로 골랐습니다. 가기 전에 전화로 진료 가능 여부를 확인하세요.</p>
@@ -1649,7 +1668,7 @@ footer a { color: var(--faint); }
 
 /* page-turn navigation: tabs, prev/next, swipe; sections stay in the DOM so every feature keeps working */
 (function () {
-  var PAGES = [["개요", ["header"]], ["일정", ["#planTabs", "#planDesc", "#tripRoute", "#tabs", "#main"]], ["5박 확정안", ["#plus1"]], ["항공·버스·렌터카", ["#options"]], ["숙소 (예약 완료)", ["#hotels"]], ["결제수단·ATM", ["#pay"]], ["육아용품", ["#shopping"]], ["태교 안전", ["#mom"]], ["날씨·숙소 지역", ["#weather", "#stay"]], ["맛집", ["#food"]], ["준비·예산", ["#prep", "#pack"]], ["비상정보", ["#emergency"]]];
+  var PAGES = [["개요", ["header"]], ["일정", ["#planTabs", "#planDesc", "#tripRoute", "#tabs", "#main"]], ["5박 확정안", ["#plus1"]], ["항공·버스·렌터카", ["#options"]], ["숙소 (예약 완료)", ["#hotels"]], ["결제수단·ATM", ["#pay"]], ["육아용품", ["#shopping"]], ["태교 안전", ["#mom"]], ["날씨·숙소 지역", ["#weather", "#stay"]], ["맛집", ["#food"]], ["준비·예산", ["#prep", "#pack"]], ["비상정보", ["#emergency"]], ["메모", ["#memo"]]];
   var els = PAGES.map(function (p) { return p[1].map(function (q) { return document.querySelector(q); }).filter(Boolean); });
   var pager = document.getElementById("pager"), prev = document.getElementById("pgPrev"), next = document.getElementById("pgNext"), where = document.getElementById("pgWhere");
   var cur = 0;
@@ -1687,6 +1706,124 @@ footer a { color: var(--faint); }
   var h = location.hash && document.getElementById(location.hash.slice(1)), hi = h ? pageOf(h) : -1;
   go(hi >= 0 ? hi : cur, hi >= 0 ? h : null);
 })();
+</script>
+<script>
+/* 메모: 날짜별 글·사진. 저장소는 MemoStore 하나로 감싸 두어 나중에 공유 저장으로 바꿀 수 있게 함 */
+(function () {
+  "use strict";
+  var list = document.getElementById("memoList");
+  if (!list) return;
+
+  /* ---- 저장소 (이 브라우저의 IndexedDB). 공유 저장으로 바꿀 땐 이 객체만 교체 ---- */
+  var MemoStore = (function () {
+    var dbp = null;
+    function db() {
+      if (dbp) return dbp;
+      dbp = new Promise(function (res, rej) {
+        var r = indexedDB.open("oki-trip-memo", 1);
+        r.onupgradeneeded = function () { r.result.createObjectStore("memos", { keyPath: "id" }); };
+        r.onsuccess = function () { res(r.result); };
+        r.onerror = function () { rej(r.error); };
+      });
+      return dbp;
+    }
+    function tx(mode, fn) {
+      return db().then(function (d) {
+        return new Promise(function (res, rej) {
+          var t = d.transaction("memos", mode), st = t.objectStore("memos"), out = fn(st);
+          t.oncomplete = function () { res(out && out.result !== undefined ? out.result : undefined); };
+          t.onerror = function () { rej(t.error); };
+        });
+      });
+    }
+    return {
+      list: function () { return tx("readonly", function (st) { return st.getAll(); }); },
+      put: function (m) { return tx("readwrite", function (st) { st.put(m); }); },
+      del: function (id) { return tx("readwrite", function (st) { st.delete(id); }); }
+    };
+  })();
+  window.MemoStore = MemoStore;
+
+  var dayEl = document.getElementById("memoDay"), textEl = document.getElementById("memoText"), imgEl = document.getElementById("memoImg"),
+      infoEl = document.getElementById("memoImgInfo"), showEl = document.getElementById("memoShow");
+  var pending = [], urls = [];
+
+  /* 사진은 긴 변 1600px JPEG로 줄여서 저장 */
+  function shrink(file) {
+    return new Promise(function (res) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
+        c.toBlob(function (b) { res(b || file); }, "image/jpeg", 0.8);
+      };
+      im.onerror = function () { URL.revokeObjectURL(u); res(file); };
+      im.src = u;
+    });
+  }
+  imgEl.addEventListener("change", function () {
+    pending = Array.prototype.slice.call(imgEl.files || []);
+    infoEl.textContent = pending.length ? "사진 " + pending.length + "장 선택" : "";
+  });
+
+  function fmt(t) { var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function render() {
+    MemoStore.list().then(function (all) {
+      urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = [];
+      var f = showEl.value;
+      all = (all || []).filter(function (m) { return !f || m.day === f; }).sort(function (a, b) { return b.created - a.created; });
+      list.innerHTML = "";
+      if (!all.length) { list.innerHTML = '<p class="lead" style="margin:6px 0">아직 메모가 없어요.</p>'; return; }
+      all.forEach(function (m) {
+        var box = document.createElement("div"); box.className = "memo-item";
+        var h = document.createElement("div"); h.className = "mh";
+        var lab = document.createElement("span"); lab.textContent = (m.day === "all" ? "전체" : m.day) + " · " + fmt(m.created);
+        var del = document.createElement("button"); del.className = "mdel"; del.type = "button"; del.textContent = "삭제";
+        del.addEventListener("click", function () { if (window.confirm("이 메모를 지울까요?")) MemoStore.del(m.id).then(render); });
+        h.appendChild(lab); h.appendChild(del); box.appendChild(h);
+        if (m.text) { var p = document.createElement("p"); p.className = "mt"; p.textContent = m.text; box.appendChild(p); }
+        (m.images || []).forEach(function (b) { var u = URL.createObjectURL(b); urls.push(u); var im = document.createElement("img"); im.src = u; im.alt = "메모 사진"; im.loading = "lazy"; box.appendChild(im); });
+        list.appendChild(box);
+      });
+    }).catch(function () { list.innerHTML = '<p class="lead">이 브라우저에서는 메모를 저장할 수 없어요 (사생활 보호 모드인지 확인).</p>'; });
+  }
+
+  document.getElementById("memoAdd").addEventListener("click", function () {
+    var text = textEl.value.trim();
+    if (!text && !pending.length) { textEl.focus(); return; }
+    Promise.all(pending.map(shrink)).then(function (imgs) {
+      return MemoStore.put({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), day: dayEl.value, text: text, images: imgs, created: Date.now() });
+    }).then(function () { textEl.value = ""; imgEl.value = ""; pending = []; infoEl.textContent = ""; render(); })
+      .catch(function () { window.alert("저장하지 못했어요. 사진이 너무 많으면 나눠서 저장해 보세요."); });
+  });
+  showEl.addEventListener("change", render);
+
+  /* 내보내기·가져오기: 다른 폰으로 옮길 때 */
+  function toData(b) { return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.readAsDataURL(b); }); }
+  function fromData(u) { return fetch(u).then(function (r) { return r.blob(); }); }
+  document.getElementById("memoExport").addEventListener("click", function () {
+    MemoStore.list().then(function (all) {
+      return Promise.all((all || []).map(function (m) { return Promise.all((m.images || []).map(toData)).then(function (d) { return { id: m.id, day: m.day, text: m.text, created: m.created, images: d }; }); }));
+    }).then(function (out) {
+      var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, memos: out })], { type: "application/json" }));
+      a.download = "okinawa-memo.json"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    });
+  });
+  document.getElementById("memoImport").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    file.text().then(function (t) {
+      var data = JSON.parse(t), ms = (data && data.memos) || [];
+      return ms.reduce(function (p, m) {
+        return p.then(function () { return Promise.all((m.images || []).map(fromData)).then(function (imgs) { return MemoStore.put({ id: String(m.id), day: m.day || "all", text: String(m.text || ""), images: imgs, created: +m.created || Date.now() }); }); });
+      }, Promise.resolve()).then(function () { return ms.length; });
+    }).then(function (n) { e.target.value = ""; render(); window.alert("메모 " + n + "개를 가져왔어요."); })
+      .catch(function () { e.target.value = ""; window.alert("메모 파일을 읽지 못했어요."); });
+  });
+
+  render();
+})();
+
 </script>
 </body>
 </html>
