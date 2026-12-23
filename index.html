@@ -107,6 +107,7 @@ body { padding-bottom: 76px; }
 .memo-form label { display:block; font-size:13px; margin-bottom:6px; } .memo-form select, .memo-filter select { font: inherit; padding: 4px 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: inherit; }
 .memo-form textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: inherit; }
 .memo-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; font-size:13px; } .memo-row button, .memo-file { font: inherit; font-size:13px; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background: var(--surface-2); color: inherit; cursor:pointer; }
+.memo-auth { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; margin: 0 0 10px; padding:10px 12px; border-radius: var(--radius); background: var(--surface-2); } .memo-auth button { font: inherit; font-size:13px; padding:6px 12px; border-radius:999px; border:1px solid var(--border); background: var(--surface); color: inherit; cursor:pointer; } .memo-auth .memo-login { font-weight:700; }
 .memo-file input { display:none; } #memoAdd { margin-left:auto; font-weight:700; } .memo-filter { margin: 12px 0 6px; font-size: 13px; }
 .memo-item { border:1px solid var(--border); border-radius: var(--radius); padding:10px 12px; margin:8px 0; background: var(--surface); } .memo-item .mh { display:flex; justify-content:space-between; font-size:12px; color: var(--muted); }
 .memo-item .mt { white-space: pre-wrap; margin:6px 0 0; font-size:14px; } .memo-item img { max-width:100%; border-radius:8px; margin-top:6px; display:block; } .memo-item .mdel { border:0; background:none; color: var(--muted); cursor:pointer; font-size:12px; }
@@ -801,7 +802,8 @@ footer a { color: var(--faint); }
 
   <section class="extra" id="memo">
     <h2>메모</h2>
-    <p class="lead">날짜별로 글이나 사진을 남겨 두는 곳이에요. 지금은 <b>이 휴대폰(브라우저)에만 저장</b>돼요. 부부가 같이 보는 공유 저장은 준비 중이고, 그 전까지 다른 폰으로 옮기려면 아래 <b>내보내기</b> 파일을 보내고 그 폰에서 <b>가져오기</b> 하세요.</p>
+    <p class="lead">날짜별로 글이나 사진을 남겨 두는 곳이에요. 두 분 다 구글로 로그인하면 같은 메모를 같이 보고 쓸 수 있어요.</p>
+    <div class="memo-auth" id="memoAuth"></div>
     <div class="panel memo-form">
       <label>날짜 <select id="memoDay"><option value="all">전체</option><option value="1/13">1/13 수</option><option value="1/14">1/14 목</option><option value="1/15">1/15 금</option><option value="1/16">1/16 토</option><option value="1/17">1/17 일</option><option value="1/18">1/18 월</option></select></label>
       <textarea id="memoText" rows="3" placeholder="예: 예약 확인 화면, 가고 싶은 가게, 살 물건"></textarea>
@@ -809,7 +811,7 @@ footer a { color: var(--faint); }
     </div>
     <div class="memo-filter"><span>보기:</span> <select id="memoShow"><option value="">모든 날짜</option><option value="all">전체 메모</option><option value="1/13">1/13</option><option value="1/14">1/14</option><option value="1/15">1/15</option><option value="1/16">1/16</option><option value="1/17">1/17</option><option value="1/18">1/18</option></select></div>
     <div id="memoList"></div>
-    <div class="memo-row" style="margin-top:12px"><button type="button" id="memoExport">내보내기 (파일)</button><label class="memo-file">가져오기<input type="file" id="memoImport" accept="application/json,.json"></label></div>
+    <div class="memo-row" style="margin-top:12px"><button type="button" id="memoExport">백업 내보내기 (파일)</button><label class="memo-file">가져오기<input type="file" id="memoImport" accept="application/json,.json"></label></div>
   </section>
   <section class="extra" id="emergency">
     <h3>비상정보 · 현지 제시용</h3>
@@ -1708,14 +1710,27 @@ footer a { color: var(--faint); }
 })();
 </script>
 <script>
-/* 메모: 날짜별 글·사진. 저장소는 MemoStore 하나로 감싸 두어 나중에 공유 저장으로 바꿀 수 있게 함 */
+/* 메모: 날짜별 글·사진.
+   - 로그인 전: 이 기기(IndexedDB)에 저장
+   - 구글 로그인 후: Firebase Firestore(okinawa-memo)에 저장해 부부가 같이 봄. 누가 보고 쓸 수 있는지는 Firestore 규칙(두 이메일)이 정함
+   - 저장소는 LocalStore / CloudStore 로 나눠 두어 나중에 바꾸기 쉽게 함 */
 (function () {
   "use strict";
-  var list = document.getElementById("memoList");
-  if (!list) return;
+  var section = document.getElementById("memo"), list = document.getElementById("memoList");
+  if (!section || !list) return;
 
-  /* ---- 저장소 (이 브라우저의 IndexedDB). 공유 저장으로 바꿀 땐 이 객체만 교체 ---- */
-  var MemoStore = (function () {
+  var FIREBASE_CONFIG = {
+    apiKey: "AIzaSyDcHwWfBUD2o5eSIsUYJoglu2eCQ0q_kX8",
+    authDomain: "okinawa-memo.firebaseapp.com",
+    projectId: "okinawa-memo",
+    storageBucket: "okinawa-memo.firebasestorage.app",
+    messagingSenderId: "941113945188",
+    appId: "1:941113945188:web:a96842f127e7e0ba9e4371"
+  };
+  var FB_LIBS = ["lib/firebase/firebase-app-compat.js", "lib/firebase/firebase-auth-compat.js", "lib/firebase/firebase-firestore-compat.js"];
+
+  /* ---- 이 기기 저장 ---- */
+  var LocalStore = (function () {
     var dbp = null;
     function db() {
       if (dbp) return dbp;
@@ -1730,81 +1745,171 @@ footer a { color: var(--faint); }
     function tx(mode, fn) {
       return db().then(function (d) {
         return new Promise(function (res, rej) {
-          var t = d.transaction("memos", mode), st = t.objectStore("memos"), out = fn(st);
+          var t = d.transaction("memos", mode), out = fn(t.objectStore("memos"));
           t.oncomplete = function () { res(out && out.result !== undefined ? out.result : undefined); };
           t.onerror = function () { rej(t.error); };
         });
       });
     }
     return {
-      list: function () { return tx("readonly", function (st) { return st.getAll(); }); },
+      list: function () { return tx("readonly", function (st) { return st.getAll(); }).then(function (a) { return a || []; }); },
       put: function (m) { return tx("readwrite", function (st) { st.put(m); }); },
       del: function (id) { return tx("readwrite", function (st) { st.delete(id); }); }
     };
   })();
-  window.MemoStore = MemoStore;
+
+  /* ---- 공유 저장 (Firestore). 사진은 줄여서 data URL로 문서 안에 저장 (문서 1MB 한도) ---- */
+  var fb = null, user = null, cloudCache = null, unsub = null;
+  var CloudStore = {
+    col: function () { return fb.firestore().collection("memos"); },
+    list: function () { return Promise.resolve(cloudCache || []); },
+    put: function (m) {
+      return Promise.all((m.images || []).map(function (b) { return typeof b === "string" ? b : toData(b); })).then(function (imgs) {
+        var size = (m.text || "").length + imgs.reduce(function (a, s) { return a + s.length; }, 0);
+        if (size > 950000) throw new Error("too-big");
+        return CloudStore.col().doc(m.id).set({ day: m.day, text: m.text || "", images: imgs, created: m.created, by: user ? user.email : "" });
+      });
+    },
+    del: function (id) { return CloudStore.col().doc(id).delete(); }
+  };
+  function store() { return user ? CloudStore : LocalStore; }
 
   var dayEl = document.getElementById("memoDay"), textEl = document.getElementById("memoText"), imgEl = document.getElementById("memoImg"),
-      infoEl = document.getElementById("memoImgInfo"), showEl = document.getElementById("memoShow");
+      infoEl = document.getElementById("memoImgInfo"), showEl = document.getElementById("memoShow"), authEl = document.getElementById("memoAuth");
   var pending = [], urls = [];
 
-  /* 사진은 긴 변 1600px JPEG로 줄여서 저장 */
+  function toData(b) { return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.readAsDataURL(b); }); }
+  function fromData(u) { return fetch(u).then(function (r) { return r.blob(); }); }
+  /* 사진 줄이기: 긴 변 1280px JPEG */
   function shrink(file) {
     return new Promise(function (res) {
       var u = URL.createObjectURL(file), im = new Image();
       im.onload = function () {
-        var k = Math.min(1, 1600 / Math.max(im.width, im.height)), c = document.createElement("canvas");
+        var k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement("canvas");
         c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
         c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u);
-        c.toBlob(function (b) { res(b || file); }, "image/jpeg", 0.8);
+        c.toBlob(function (b) { res(b || file); }, "image/jpeg", 0.72);
       };
       im.onerror = function () { URL.revokeObjectURL(u); res(file); };
       im.src = u;
     });
   }
   imgEl.addEventListener("change", function () {
-    pending = Array.prototype.slice.call(imgEl.files || []);
-    infoEl.textContent = pending.length ? "사진 " + pending.length + "장 선택" : "";
+    pending = Array.prototype.slice.call(imgEl.files || []).slice(0, 4);
+    infoEl.textContent = pending.length ? "사진 " + pending.length + "장 선택" + ((imgEl.files || []).length > 4 ? " (한 번에 4장까지)" : "") : "";
   });
 
   function fmt(t) { var d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function who(m) { return m.by ? " · " + m.by.split("@")[0] : ""; }
   function render() {
-    MemoStore.list().then(function (all) {
+    store().list().then(function (all) {
       urls.forEach(function (u) { URL.revokeObjectURL(u); }); urls = [];
       var f = showEl.value;
-      all = (all || []).filter(function (m) { return !f || m.day === f; }).sort(function (a, b) { return b.created - a.created; });
+      all = all.filter(function (m) { return !f || m.day === f; }).sort(function (a, b) { return b.created - a.created; });
       list.innerHTML = "";
       if (!all.length) { list.innerHTML = '<p class="lead" style="margin:6px 0">아직 메모가 없어요.</p>'; return; }
       all.forEach(function (m) {
         var box = document.createElement("div"); box.className = "memo-item";
         var h = document.createElement("div"); h.className = "mh";
-        var lab = document.createElement("span"); lab.textContent = (m.day === "all" ? "전체" : m.day) + " · " + fmt(m.created);
+        var lab = document.createElement("span"); lab.textContent = (m.day === "all" ? "전체" : m.day) + " · " + fmt(m.created) + who(m);
         var del = document.createElement("button"); del.className = "mdel"; del.type = "button"; del.textContent = "삭제";
-        del.addEventListener("click", function () { if (window.confirm("이 메모를 지울까요?")) MemoStore.del(m.id).then(render); });
+        del.addEventListener("click", function () { if (window.confirm("이 메모를 지울까요?")) store().del(m.id).then(render).catch(fail); });
         h.appendChild(lab); h.appendChild(del); box.appendChild(h);
         if (m.text) { var p = document.createElement("p"); p.className = "mt"; p.textContent = m.text; box.appendChild(p); }
-        (m.images || []).forEach(function (b) { var u = URL.createObjectURL(b); urls.push(u); var im = document.createElement("img"); im.src = u; im.alt = "메모 사진"; im.loading = "lazy"; box.appendChild(im); });
+        (m.images || []).forEach(function (b) {
+          if (typeof b === "string" && b.indexOf("data:image/") !== 0) return;
+          var src = typeof b === "string" ? b : URL.createObjectURL(b); if (typeof b !== "string") urls.push(src);
+          var im = document.createElement("img"); im.src = src; im.alt = "메모 사진"; im.loading = "lazy"; box.appendChild(im);
+        });
         list.appendChild(box);
       });
-    }).catch(function () { list.innerHTML = '<p class="lead">이 브라우저에서는 메모를 저장할 수 없어요 (사생활 보호 모드인지 확인).</p>'; });
+    }).catch(function () { list.innerHTML = '<p class="lead">메모를 불러오지 못했어요.</p>'; });
+  }
+  function fail(e) {
+    var c = (e && (e.code || e.message)) || "";
+    if (/permission/i.test(c)) window.alert("이 구글 계정은 메모 권한이 없어요. 등록한 두 계정 중 하나로 로그인해 주세요.");
+    else if (c === "too-big") window.alert("사진 용량이 커서 저장하지 못했어요. 사진을 1~2장씩 나눠서 저장해 주세요.");
+    else window.alert("저장하지 못했어요. 인터넷 연결을 확인해 주세요.");
   }
 
   document.getElementById("memoAdd").addEventListener("click", function () {
     var text = textEl.value.trim();
     if (!text && !pending.length) { textEl.focus(); return; }
+    var btn = this; btn.disabled = true;
     Promise.all(pending.map(shrink)).then(function (imgs) {
-      return MemoStore.put({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), day: dayEl.value, text: text, images: imgs, created: Date.now() });
+      return store().put({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), day: dayEl.value, text: text, images: imgs, created: Date.now() });
     }).then(function () { textEl.value = ""; imgEl.value = ""; pending = []; infoEl.textContent = ""; render(); })
-      .catch(function () { window.alert("저장하지 못했어요. 사진이 너무 많으면 나눠서 저장해 보세요."); });
+      .catch(fail).then(function () { btn.disabled = false; });
   });
   showEl.addEventListener("change", render);
 
-  /* 내보내기·가져오기: 다른 폰으로 옮길 때 */
-  function toData(b) { return new Promise(function (res) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.readAsDataURL(b); }); }
-  function fromData(u) { return fetch(u).then(function (r) { return r.blob(); }); }
+  /* ---- 로그인 상태 표시 ---- */
+  function drawAuth(msg) {
+    authEl.innerHTML = "";
+    var t = document.createElement("span");
+    if (!fb) { t.textContent = msg || "공유 저장 준비 중…"; authEl.appendChild(t); return; }
+    if (user) {
+      t.innerHTML = "✅ <b>공유 메모</b> · ";
+      t.appendChild(document.createTextNode(user.email + " 로그인. 두 분 폰에서 같은 메모가 보여요."));
+      var out = document.createElement("button"); out.type = "button"; out.textContent = "로그아웃";
+      out.addEventListener("click", function () { fb.auth().signOut(); });
+      authEl.appendChild(t); authEl.appendChild(out);
+      LocalStore.list().then(function (loc) {
+        if (!loc.length) return;
+        var mv = document.createElement("button"); mv.type = "button"; mv.textContent = "이 폰에만 있던 메모 " + loc.length + "개 공유로 옮기기";
+        mv.addEventListener("click", function () {
+          mv.disabled = true;
+          loc.reduce(function (p, m) { return p.then(function () { return CloudStore.put(m).then(function () { return LocalStore.del(m.id); }); }); }, Promise.resolve())
+            .then(function () { mv.remove(); }).catch(fail).then(function () { mv.disabled = false; });
+        });
+        authEl.appendChild(mv);
+      });
+    } else {
+      t.innerHTML = "지금은 <b>이 폰에만</b> 저장돼요. 구글로 로그인하면 두 분이 같은 메모를 봐요. ";
+      var inb = document.createElement("button"); inb.type = "button"; inb.className = "memo-login"; inb.textContent = "구글로 로그인";
+      inb.addEventListener("click", function () {
+        var prov = new fb.auth.GoogleAuthProvider(); prov.setCustomParameters({ prompt: "select_account" });
+        fb.auth().signInWithPopup(prov).catch(function (e) {
+          var c = (e && e.code) || "";
+          if (/popup-blocked|operation-not-supported/.test(c)) return fb.auth().signInWithRedirect(prov);
+          if (c === "auth/unauthorized-domain") window.alert("Firebase Authentication 설정의 승인된 도메인에 bjpark-lab.github.io 를 추가해 주세요.");
+          else if (c !== "auth/cancelled-popup-request" && c !== "auth/popup-closed-by-user") window.alert("로그인하지 못했어요 (" + c + ").");
+        });
+      });
+      authEl.appendChild(t); authEl.appendChild(inb);
+    }
+  }
+  function watch() {
+    if (unsub) { unsub(); unsub = null; }
+    cloudCache = null;
+    if (!user) { render(); return; }
+    list.innerHTML = '<p class="lead" style="margin:6px 0">공유 메모 불러오는 중…</p>';
+    unsub = CloudStore.col().orderBy("created", "desc").onSnapshot(function (snap) {
+      cloudCache = snap.docs.map(function (d) { var v = d.data(); v.id = d.id; return v; });
+      render();
+    }, function (e) {
+      cloudCache = [];
+      list.innerHTML = '<p class="lead">' + (/permission/i.test((e && e.code) || "") ? "이 구글 계정은 메모 권한이 없어요. 등록한 두 계정 중 하나로 로그인해 주세요." : "공유 메모를 불러오지 못했어요.") + "</p>";
+    });
+  }
+  function loadScript(src) { return new Promise(function (res, rej) { var s = document.createElement("script"); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+  var started = false;
+  function startCloud() {
+    if (started) return; started = true;
+    drawAuth();
+    FB_LIBS.reduce(function (p, s) { return p.then(function () { return loadScript(s); }); }, Promise.resolve()).then(function () {
+      fb = window.firebase; fb.initializeApp(FIREBASE_CONFIG);
+      fb.auth().onAuthStateChanged(function (u) { user = u; drawAuth(); watch(); });
+    }).catch(function () { fb = null; drawAuth("공유 저장을 불러오지 못했어요. 지금은 이 폰에만 저장돼요."); });
+  }
+  /* 메모 탭을 처음 열 때만 Firebase를 불러옴 */
+  if (!section.classList.contains("pg-off")) startCloud();
+  new MutationObserver(function () { if (!section.classList.contains("pg-off")) startCloud(); }).observe(section, { attributes: true, attributeFilter: ["class"] });
+
+  /* ---- 내보내기·가져오기 (백업용) ---- */
   document.getElementById("memoExport").addEventListener("click", function () {
-    MemoStore.list().then(function (all) {
-      return Promise.all((all || []).map(function (m) { return Promise.all((m.images || []).map(toData)).then(function (d) { return { id: m.id, day: m.day, text: m.text, created: m.created, images: d }; }); }));
+    store().list().then(function (all) {
+      return Promise.all(all.map(function (m) { return Promise.all((m.images || []).map(function (b) { return typeof b === "string" ? b : toData(b); })).then(function (d) { return { id: m.id, day: m.day, text: m.text, created: m.created, images: d }; }); }));
     }).then(function (out) {
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify({ v: 1, memos: out })], { type: "application/json" }));
       a.download = "okinawa-memo.json"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
@@ -1813,9 +1918,14 @@ footer a { color: var(--faint); }
   document.getElementById("memoImport").addEventListener("change", function (e) {
     var file = e.target.files && e.target.files[0]; if (!file) return;
     file.text().then(function (t) {
-      var data = JSON.parse(t), ms = (data && data.memos) || [];
+      var ms = (JSON.parse(t) || {}).memos || [];
       return ms.reduce(function (p, m) {
-        return p.then(function () { return Promise.all((m.images || []).map(fromData)).then(function (imgs) { return MemoStore.put({ id: String(m.id), day: m.day || "all", text: String(m.text || ""), images: imgs, created: +m.created || Date.now() }); }); });
+        return p.then(function () {
+          var imgs = (m.images || []).filter(function (u) { return typeof u === "string" && u.indexOf("data:image/") === 0; });
+          return (user ? Promise.resolve(imgs) : Promise.all(imgs.map(fromData))).then(function (im) {
+            return store().put({ id: String(m.id), day: m.day || "all", text: String(m.text || ""), images: im, created: +m.created || Date.now() });
+          });
+        });
       }, Promise.resolve()).then(function () { return ms.length; });
     }).then(function (n) { e.target.value = ""; render(); window.alert("메모 " + n + "개를 가져왔어요."); })
       .catch(function () { e.target.value = ""; window.alert("메모 파일을 읽지 못했어요."); });
