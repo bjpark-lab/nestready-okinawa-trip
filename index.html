@@ -1321,7 +1321,7 @@ footer a { color: var(--faint); }
     "여권 (유효기간 확인)", "국제운전면허증 + 한국 면허증 원본", "산모수첩·검사 결과 사본", "영문 소견서 (필요 시)",
     "복용 중인 영양제·처방약", "압박스타킹", "임산부 복대·허리 쿠션 (차량용)", "목베개",
     "바람막이·가디건·얇은 패딩", "편한 운동화 (샌들 X)", "접이식 우산", "선크림·립밤",
-    "물병·간단한 간식", "멀미약 대신 생강 사탕 등 (약은 의사 확인)", "마스크·손소독제", "엔화 현금 + 해외결제 카드",
+    "물병·간단한 간식", "멀미약 대신 생강 사탕 등 (약은 의사 확인)", "마스크·손소독제", "엔화 현금 (6만 엔 환전 완료)",
     "110V 돼지코 어댑터", "보조배터리", "보험 증서·긴급연락처 메모", "임산부 배지"
   ];
 
@@ -1769,8 +1769,13 @@ footer a { color: var(--faint); }
 
   /* packing */
   var packEl = document.getElementById("packList");
+  var DOCS = [["원본이나 종이로 챙길 서류", [["pack-0", "여권 (두 사람 모두, 유효기간 확인) · 렌터카·면세 쇼핑에도 필요"], ["pack-1", "국제운전면허증 + 한국 면허증 원본 (운전할 사람 모두, 둘 다 있어야 차를 받아요)"], ["doc-card", "신용카드 실물과 트래블월렛 카드"], ["pack-2", "산모수첩·최근 검사 결과 사본"], ["pack-19", "임산부 배지"], ["pack-3", "영문 소견서 (21주라 항공사 요구는 보통 없지만, 1/8 검진 때 받아 두면 현지 병원에서 도움)"]]],
+    ["휴대폰에 저장할 것 (두 사람 휴대폰 모두, 캡처로)", [["doc-vjw", "Visit Japan Web QR (각자)"], ["doc-air", "항공권: 이스타 (갈 때) · 진에어 (올 때)"], ["doc-bus", "공항버스 8837 왕복 승차권"], ["doc-hotel", "호텔 3곳 예약 확인서"], ["doc-car", "렌터카 예약 확인서"], ["doc-shuri", "슈리성 정전 QR (1/17)"], ["doc-food", "식당 예약 내역: 바쿠바쿠테이 · 호로로 · 미사토우둔 · 챠아부"], ["pack-18", "여행자 보험 증서와 긴급 연락처"], ["doc-ppic", "여권 사진면 (분실 대비)"]]]];
+  var DOC_IDX = [0, 1, 2, 3, 18, 19];
+  function packBtn(k, p) { var on = !!checks[k]; return '<button type="button" class="pack-item' + (on ? " on" : "") + '" data-k="' + k + '" style="border:0;background:none;font:inherit;color:inherit;text-align:left"><span class="check" role="checkbox" aria-checked="' + on + '" aria-hidden="true"></span><span>' + p + "</span></button>"; }
   function renderPack() {
-    packEl.innerHTML = PACK.map(function (p, i) {
+    packEl.innerHTML = DOCS.map(function (g) { return '<h4 style="grid-column:1/-1;margin:6px 0 2px">' + g[0] + "</h4>" + g[1].map(function (d) { return packBtn(d[0], d[1]); }).join(""); }).join("") + '<h4 style="grid-column:1/-1;margin:12px 0 2px">가방에 넣을 것</h4>' + PACK.map(function (p, i) {
+      if (DOC_IDX.indexOf(i) >= 0) return "";
       var k = "pack-" + i, on = !!checks[k];
       return '<button type="button" class="pack-item' + (on ? " on" : "") + '" data-k="' + k + '" style="border:0;background:none;font:inherit;color:inherit;text-align:left"><span class="check" role="checkbox" aria-checked="' + on + '" aria-hidden="true"></span><span>' + p + "</span></button>";
     }).join("");
